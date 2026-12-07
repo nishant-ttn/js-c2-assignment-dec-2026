@@ -1,0 +1,19 @@
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Runtime data: vector index, hashed keys, audit log
+data/index/
+data/keys.json
+data/logs/
+.ruff_cache/
+
+# Evaluation output: answers quote the company documents. Checkpoints and atomic-write temp files too.
+eval/results/
+*.tmp
+*.log

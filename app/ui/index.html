@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Knowledge Assistant</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #2563eb; --border: #d4d4d8; --muted: #71717a; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; line-height: 1.5; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    label { display: block; font-weight: 600; margin: 16px 0 6px; }
+    input, textarea { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: inherit; }
+    textarea { min-height: 96px; resize: vertical; }
+    button { margin-top: 16px; padding: 10px 20px; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .status { display: inline-block; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); margin-left: 8px; }
+    .status.ok { color: #15803d; border-color: #15803d; }
+    .status.bad { color: #b91c1c; border-color: #b91c1c; }
+    #result { margin-top: 28px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+    #result[hidden] { display: none; }
+    #result.notfound { border-color: #ca8a04; }
+    #result.error { border-color: #b91c1c; }
+    #answer { white-space: pre-wrap; margin: 0 0 12px; }
+    h2 { font-size: 0.95rem; margin: 12px 0 6px; color: var(--muted); }
+    ul { margin: 0; padding-left: 20px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Secure Knowledge Assistant <span id="health" class="status">checking…</span></h1>
+  <p class="sub">Ask a question. You only get answers from documents your team may read.</p>
+
+  <form id="form" autocomplete="off">
+    <label for="key">API key</label>
+    <input id="key" type="password" required spellcheck="false" autocomplete="off">
+    <div class="hint">Kept in this page only. It is not stored and is lost when you reload.</div>
+
+    <label for="question">Question</label>
+    <textarea id="question" maxlength="1000" required></textarea>
+    <div class="hint">Ctrl+Enter (or Cmd+Enter) to ask. A local model can take 10 to 30 seconds.</div>
+
+    <button id="ask" type="submit">Ask</button>
+  </form>
+
+  <section id="result" hidden>
+    <p id="answer"></p>
+    <div id="sources" hidden>
+      <h2>Sources</h2>
+      <ul id="citations"></ul>
+    </div>
+  </section>
+</main>
+
+<script>
+  const form = document.getElementById("form");
+  const keyInput = document.getElementById("key");
+  const questionInput = document.getElementById("question");
+  const askButton = document.getElementById("ask");
+  const result = document.getElementById("result");
+  const answerEl = document.getElementById("answer");
+  const sourcesEl = document.getElementById("sources");
+  const citationsEl = document.getElementById("citations");
+
+  const ERRORS = {
+    401: "The API key is missing, invalid or revoked.",
+    422: "The question must be between 1 and 1000 characters.",
+    503: "The knowledge index has not been built yet.",
+  };
+
+  function show(kind, text, citations) {
+    result.hidden = false;
+    result.className = kind;
+    answerEl.textContent = text;
+    citationsEl.replaceChildren();
+    for (const c of citations || []) {
+      const li = document.createElement("li");
+      li.textContent = `${c.title} \u2014 ${c.section}`;
+      citationsEl.appendChild(li);
+    }
+    sourcesEl.hidden = !(citations && citations.length);
+  }
+
+  async function ask() {
+    askButton.disabled = true;
+    askButton.textContent = "Thinking\u2026";
+    result.hidden = true;
+    try {
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": keyInput.value },
+        body: JSON.stringify({ question: questionInput.value.trim() }),
+      });
+      if (!response.ok) {
+        show("error", ERRORS[response.status] || "Something went wrong. Please try again.");
+        return;
+      }
+      const data = await response.json();
+      show(data.found ? "found" : "notfound", data.answer, data.citations);
+    } catch (err) {
+      show("error", "Could not reach the server.");
+    } finally {
+      askButton.disabled = false;
+      askButton.textContent = "Ask";
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (questionInput.value.trim()) ask();
+  });
+
+  questionInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  (async function checkHealth() {
+    const badge = document.getElementById("health");
+    try {
+      const data = await (await fetch("/health")).json();
+      badge.textContent = data.status === "ok" ? "ready" : "not ready";
+      badge.className = "status " + (data.status === "ok" ? "ok" : "bad");
+    } catch (err) {
+      badge.textContent = "offline";
+      badge.className = "status bad";
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Local-only stack. Ollama runs on the host, not in a container.
+# Before `docker compose up`:
+#   1. ollama pull llama3.1:8b && ollama pull nomic-embed-text
+#   2. Containers reach host Ollama at host.docker.internal (works on macOS Docker Desktop).
+#      On Linux, Ollama must listen on all interfaces: OLLAMA_HOST=0.0.0.0:11434 ollama serve
+#   3. Put the source documents in data/docs/ and create keys: python scripts/create_keys.py
+#
+# Do not add an env_file here: the project .env sets OLLAMA_HOST=localhost, which is wrong
+# inside a container. The container addresses are set explicitly below.
+
+x-app: &app
+  build: .
+  image: secure-knowledge-assistant:local
+  environment:
+    OLLAMA_HOST: http://host.docker.internal:11434
+    CHAT_MODEL: ${CHAT_MODEL:-llama3.1:8b}
+    EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+    CHUNK_MODE: ${CHUNK_MODE:-subsection}
+    DOCS_DIR: /app/data/docs
+    INDEX_DIR: /app/data/index
+    KEYS_FILE: /app/data/keys.json
+    AUDIT_LOG: /app/data/logs/audit.jsonl
+  volumes:
+    - ./data:/app/data
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  ingest:
+    <<: *app
+    command: ["python", "scripts/ingest.py", "--if-missing"]
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      ingest:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8000"
+    restart: unless-stopped
+
+  mcp:
+    <<: *app
+    command: ["uvicorn", "app.mcp_server:app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      ingest:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8081}:8001"
+    restart: unless-stopped
