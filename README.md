@@ -127,6 +127,21 @@ The tests use six small synthetic documents in `tests/fixtures/docs/`. They are 
 
 Dependencies are pinned in `requirements.txt`. `tests/test_config.py` fails if one of the listed model-provider SDKs (OpenAI, Anthropic, Cohere, sentence-transformers, torch and others) is added, or if a `:cloud` model tag or a non-local Ollama host is configured.
 
+## UI test with screen recording
+
+`ui-test/run_ui_test.py` drives the web page in a real browser (Playwright), types the key and the question, clicks Ask, checks the answer with the same rules as the evaluation, and records a video.
+
+```bash
+pip install -r ui-test/requirements.txt       # Playwright is only used for this test
+python -m playwright install chromium         # once; downloads the browser
+python ui-test/run_ui_test.py                 # question 1 only
+python ui-test/run_ui_test.py --ids 1,7,36    # chosen questions
+python ui-test/run_ui_test.py --all           # all 44 questions
+python ui-test/run_ui_test.py --headed        # watch the browser while it runs
+```
+
+It starts its own server with throwaway keys. Output goes to `ui-test/output/<timestamp>/`: `video.webm`, `results.json` and one screenshot per question. The key field is a password field, so the recording shows dots.
+
 ## Run every test case
 
 ```bash
@@ -160,6 +175,7 @@ Results are written to `eval/results/`. Answer accuracy counts an answer as corr
 - **Reranking without a new dependency.** Ollama has no cross-encoder. Reranking is one listwise call that returns a JSON ranking, and it falls back to the fused order if the output is malformed.
 - **Relevance gate is keyword-based.** A result must share a content word with the query. Similarity thresholds were tried and dropped: `nomic-embed-text` scored unrelated questions at 0.5 to 0.8, the same range as relevant ones. This can miss questions that use different words for the same idea.
 - **Superseded versions** are indexed but never searched. Only the newest version of each `doc_id` is visible.
+- **Known miss: Q20 (EAP sessions).** On the latest full run the answer gave the 6 sessions but left out the helpline extension 5100. Earlier wordings missed a different question each time (Q16 or Q35), so the miss moves between runs with small prompt changes. Last full run: 34 of 35 answers, 9 of 9 refusals, attacks 6 of 6.
 - **Keys are read on each request.** Editing `data/keys.json` revokes a key immediately. There is no rate limiting.
 - **Docker** has been verified on macOS: the image builds, `docker compose up` starts `ingest`, `api` and `mcp`, unauthenticated calls get 401, and a question answered from inside the API container. Ports: the API default is 8080 and MCP is 8081. On this Mac, 8081 was already in use, so the MCP check ran on `MCP_PORT=8091`.
 

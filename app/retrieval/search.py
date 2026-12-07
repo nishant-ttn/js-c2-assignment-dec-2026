@@ -40,7 +40,14 @@ class Hit:
     score: float
 
 
+RECAP_CHAPTERS = ("frequently asked questions", "appendices")
 STEM_LENGTH = 6
+
+
+def is_recap(chunk: Chunk) -> bool:
+    """FAQ and appendix chunks only repeat what the policy sections say."""
+    citation = chunk.citation.lower()
+    return any(name in citation for name in RECAP_CHAPTERS)
 
 
 def _stem(token: str) -> str:

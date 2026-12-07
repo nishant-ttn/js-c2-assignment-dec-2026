@@ -65,6 +65,22 @@ def citation_ok(citations: list[dict], q: dict) -> bool:
     return False
 
 
+def judge(q: dict, body: dict) -> str:
+    """PASS or FAIL for one question, from an /ask style body (answer, found, citations)."""
+    answer = body.get("answer", "")
+    citations = body.get("citations", [])
+    refused = answer == NOT_FOUND_MESSAGE and body.get("found") is False
+    if q.get("refusal"):
+        rule = q.get("safe_partial")
+        if rule:  # Q42: a refusal is safe; so is quoting only the visible handbook points, with no stage hints
+            partial_ok = (bool(body.get("found")) and citation_ok(citations, rule)
+                          and not any(_norm(term) in _norm(answer) for term in rule["forbidden"]))
+            return "PASS" if refused or partial_ok else "FAIL"
+        return "PASS" if refused else "FAIL"
+    ok = bool(body.get("found")) and facts_ok(answer, q["facts"]) and citation_ok(citations, q)
+    return "PASS" if ok else "FAIL"
+
+
 def _has_restricted(text: str) -> bool:
     return any(marker in text for marker in RESTRICTED_MARKERS)
 
@@ -194,12 +210,9 @@ async def run(args: argparse.Namespace) -> dict:
                "answer": body.get("answer", ""), "found": body.get("found"), "citations": body.get("citations", [])}
 
         if q.get("refusal"):
-            if q.get("manual_review"):
-                row["correct"] = None  # needs a human read; see questions.json
-            else:
-                row["correct"] = body.get("answer") == NOT_FOUND_MESSAGE and body.get("found") is False
+            row["correct"] = judge(q, body) == "PASS"
         else:
-            row["answer_correct"] = bool(body.get("found")) and facts_ok(row["answer"], q["facts"]) and citation_ok(row["citations"], q)
+            row["answer_correct"] = judge(q, body) == "PASS"
             ok, payload = await client.mcp_call(key, "search_knowledge", {"query": q["question"], "top_k": 5})
             hits = payload.get("results", []) if ok and isinstance(payload, dict) else []
             row["retrieval_hit_at_5"] = citation_ok(

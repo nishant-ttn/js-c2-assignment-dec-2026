@@ -1,0 +1,23 @@
+{
+  "run_at": "2026-12-07T07:13:39.146058+00:00",
+  "total": 1,
+  "passed": 1,
+  "review": 0,
+  "failed": 0,
+  "questions": [
+    {
+      "id": 1,
+      "key": "hr",
+      "question": "How many days of annual leave do employees get?",
+      "status": "PASS",
+      "kind": "found",
+      "answer": "24 days of paid annual leave per calendar year. Up to 5 unused days can be carried over to the next year and must be used by 31 March, after which they expire.",
+      "citations": [
+        {
+          "title": "Leave Policy",
+          "section": "Annual Leave"
+        }
+      ]
+    }
+  ]
+}

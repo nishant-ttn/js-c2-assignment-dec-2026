@@ -14,7 +14,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agent.prompts import ANSWER_SYSTEM, GRADE_SYSTEM, REWRITE_SYSTEM, ROUTE_SYSTEM
 from app.config import NOT_FOUND_MESSAGE
 from app.llm import LLMError, OllamaClient
-from app.retrieval.search import Hit
+from app.retrieval.search import Hit, is_recap
 
 MAX_REWRITES = 1
 MAX_QUERY_CHARS = 300
@@ -80,7 +80,9 @@ def build_graph(
         return {"query": query, "rewrite_count": state.get("rewrite_count", 0) + 1}
 
     def answer(state: AgentState) -> dict[str, Any]:
-        hits = state.get("hits", [])
+        # Policy text is the authority. FAQ and appendix excerpts only repeat it, so they come last
+        # (still available) and the answer cites the policy section first. Stable sort.
+        hits = sorted(state.get("hits", []), key=lambda hit: is_recap(hit.chunk))
         labels = {f"S{i}": hit for i, hit in enumerate(hits, start=1)}
         user = f"Question: {state['question']}\n\n{_excerpts(hits)}"
         try:

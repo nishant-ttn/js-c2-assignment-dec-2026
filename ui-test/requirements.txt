@@ -1,0 +1,2 @@
+# Only needed for the UI test (browser automation and screen recording). Not used by the app.
+playwright==1.65.3
