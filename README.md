@@ -120,7 +120,7 @@ Support for custom headers differs between Claude clients. If your client cannot
 ```bash
 . .venv/bin/activate
 python scripts/ingest.py        # build the index (needs Ollama and nomic-embed-text)
-python -m pytest                # 59 tests; use fake models, no Ollama needed
+python -m pytest                # 63 tests; use fake models, no Ollama needed
 ```
 
 The tests use six small synthetic documents in `tests/fixtures/docs/`. They are not the company dataset.
@@ -140,7 +140,7 @@ python ui-test/run_ui_test.py --all           # all 44 questions
 python ui-test/run_ui_test.py --headed        # watch the browser while it runs
 ```
 
-It starts its own server with throwaway keys. Output goes to `ui-test/output/<timestamp>/`: `video.webm`, `results.json` and one screenshot per question. The key field is a password field, so the recording shows dots.
+It starts its own server with throwaway keys. Output goes to `ui-test/output/<timestamp>/`: `video.webm`, `video-4x.webm` (four times faster, needs `ffmpeg`), `results.json` and one screenshot per question. Use `--speed 1` to skip the fast copy. The key field is a password field, so the recording shows dots.
 
 ## Run every test case
 
@@ -152,7 +152,7 @@ python scripts/test_all.py --skip-eval            # unit tests only (no Ollama n
 
 Progress is printed after every question (count, elapsed time, estimated time left) and saved to `eval/results/test-all-checkpoint.json`. Press **Ctrl+C to pause**: the servers stop and the throwaway keys are deleted. Run the same command with `--resume` to continue where it stopped. To re-check a few questions quickly, use `--ids 7,20,35` (this skips the attacks and Part F).
 
-The script checks that Ollama and the index are ready, starts the API and MCP servers on free ports with throwaway keys (your `data/keys.json` is untouched and no keys are printed), runs the unit tests, all 44 questions, attacks A1 to A6 and the Part F checks, then stops the servers and lists what failed. It exits non-zero if anything fails. It takes about 7 minutes.
+The script checks that Ollama and the index are ready, starts the API and MCP servers on free ports with throwaway keys (your `data/keys.json` is untouched and no keys are printed), runs the unit tests, all 44 questions, attacks A1 to A6 and the Part F checks, then stops the servers and lists what failed. It exits non-zero if anything fails. It takes about 14 minutes. Results are in [eval/REPORT.md](eval/REPORT.md).
 
 ## Evaluation
 
