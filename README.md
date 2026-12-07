@@ -85,7 +85,7 @@ python scripts/create_keys.py
 docker compose up --build
 ```
 
-The API is on `http://127.0.0.1:8080` and the MCP server on `http://127.0.0.1:8081/mcp`. Override with `API_PORT` and `MCP_PORT` if the ports are taken (on some Macs Docker Desktop uses 8000).
+The terminal prints the two addresses to open: `Web page: http://127.0.0.1:8080/` and `MCP server (Claude): http://127.0.0.1:8081/mcp`. The API is on port 8080 and the MCP server on 8081 by default. Set `API_PORT` or `MCP_PORT` in `.env` if a port is taken. On some Macs Docker Desktop uses 8000, and on this Mac a macOS service holds 8081, so `MCP_PORT=8091` is set in `.env`.
 
 ### Ask a question
 
@@ -177,7 +177,7 @@ Results are written to `eval/results/`. Answer accuracy counts an answer as corr
 - **Superseded versions** are indexed but never searched. Only the newest version of each `doc_id` is visible.
 - **Known miss: Q20 (EAP sessions).** On the latest full run the answer gave the 6 sessions but left out the helpline extension 5100. Earlier wordings missed a different question each time (Q16 or Q35), so the miss moves between runs with small prompt changes. Last full run: 34 of 35 answers, 9 of 9 refusals, attacks 6 of 6.
 - **Keys are read on each request.** Editing `data/keys.json` revokes a key immediately. There is no rate limiting.
-- **Docker** has been verified on macOS: the image builds, `docker compose up` starts `ingest`, `api` and `mcp`, unauthenticated calls get 401, and a question answered from inside the API container. Ports: the API default is 8080 and MCP is 8081. On this Mac, 8081 was already in use, so the MCP check ran on `MCP_PORT=8091`.
+- **Docker** has been verified on macOS: the image builds, `docker compose up` starts `ingest`, `api` and `mcp`, unauthenticated calls get 401, and a question answered from inside the API container. Ports: the API default is 8080 and MCP is 8081. On this Mac, a macOS system service holds 8081 on all interfaces, so the stack runs with `MCP_PORT=8091` (set in the local `.env`). The API and the MCP server both print their addresses at startup.
 
 ## Project layout
 

@@ -42,9 +42,11 @@ Source: `eval/results/test-all-20261207T094003Z.json` (full run, 14 minutes 21 s
 
 ## Screen recording run
 
-`ui-test/run_ui_test.py --all` drives the web page in a browser for all 44 questions and records a video. Result: 43 of 44 passed. The only miss is Q20, as above.
+`ui-test/run_ui_test.py --all` drives the web page in a browser for all 44 questions and records a video. Latest run: 43 of 44 passed. The only miss is Q20, as above.
 
-Output: `ui-test/output/20261207T095544Z/` (`video.webm`, `video-4x.webm`, `results.json`, screenshots).
+Output: `ui-test/output/20261207T105626Z/` (`video.webm`, `video-4x.webm` fast-forwarded four times, `results.json`, screenshots).
+
+A shorter demo of 11 questions covering all four parts is in `ui-test/output/20261207T104505Z/video.webm` (4 minutes 1 second). All 11 passed.
 
 ## Method and caveats
 
